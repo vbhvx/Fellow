@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { AuthService } from '@/server/services/auth.service';
 import { loginSchema } from '@/server/validation/schemas';
 import { formatErrorResponse, ValidationError } from '@/server/errors/app-error';
-import { COOKIE_NAME } from '@/server/auth/session';
+import { setSessionCookie } from '@/server/auth/session';
+import { clientIp, enforceRateLimit, RATE_LIMITS } from '@/server/security/rate-limit';
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,20 +13,17 @@ export async function POST(req: NextRequest) {
       throw new ValidationError('Invalid login credentials', result.error.flatten().fieldErrors);
     }
 
+    await enforceRateLimit(RATE_LIMITS.loginPerIp, clientIp(req));
+    await enforceRateLimit(RATE_LIMITS.loginPerAccount, result.data.email.toLowerCase());
+
     const { user, token } = await AuthService.login(result.data);
 
     const response = NextResponse.json({ user, token });
-    response.cookies.set(COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60,
-    });
+    setSessionCookie(response, token);
 
     return response;
   } catch (error) {
-    return formatErrorResponse(error);
+    return formatErrorResponse(error, req);
   }
 }
 

@@ -7,8 +7,10 @@ import {
   integer,
   doublePrecision,
   jsonb,
-  uniqueIndex,
+  bigserial,
   index,
+  primaryKey,
+  unique,
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
@@ -52,7 +54,7 @@ export const organizationMemberships = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => ({
-    orgUserIdx: uniqueIndex('org_user_idx').on(table.organizationId, table.userId),
+    orgUserUnique: unique('org_user_unique').on(table.organizationId, table.userId),
     userOrgIdx: index('user_org_idx').on(table.userId, table.organizationId),
   })
 );
@@ -123,7 +125,7 @@ export const projectMemberships = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => ({
-    projectUserIdx: uniqueIndex('project_user_idx').on(table.projectId, table.userId),
+    projectUserUnique: unique('project_user_unique').on(table.projectId, table.userId),
     orgUserProjIdx: index('org_user_proj_idx').on(table.organizationId, table.userId),
   })
 );
@@ -148,7 +150,7 @@ export const workflowStatuses = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => ({
-    projStatusKeyIdx: uniqueIndex('proj_status_key_idx').on(table.projectId, table.key),
+    projStatusKeyUnique: unique('proj_status_key_unique').on(table.projectId, table.key),
     projStatusPosIdx: index('proj_status_pos_idx').on(table.projectId, table.position),
   })
 );
@@ -282,10 +284,27 @@ export const collaborationEvents = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     attemptCount: integer('attempt_count').default(0).notNull(),
+    seq: bigserial('seq', { mode: 'number' }).notNull(),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).defaultNow().notNull(),
+    lastError: text('last_error'),
+    failedAt: timestamp('failed_at', { withTimezone: true }),
   },
   (table) => ({
-    outboxPublishIdx: index('outbox_publish_idx').on(table.publishedAt, table.createdAt),
     outboxOrgIdx: index('outbox_org_idx').on(table.organizationId, table.createdAt),
+    outboxOrgSeqIdx: index('outbox_org_seq_idx').on(table.organizationId, table.seq),
+  })
+);
+
+// 13. Rate limit counters (fixed window, shared across instances)
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    key: varchar('key', { length: 255 }).notNull(),
+    windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
+    count: integer('count').default(0).notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.key, table.windowStart] }),
   })
 );
 
