@@ -16,6 +16,7 @@ import {
   BadRequestError,
   ForbiddenError,
   NotFoundError,
+  ConflictError,
 } from '@/server/errors/app-error';
 import { eq, and, sql } from 'drizzle-orm';
 import crypto from 'crypto';
@@ -83,7 +84,7 @@ export class ProjectService {
           projectId: proj.id,
           name: st.name,
           key: st.key,
-          category: st.category as any,
+          category: st.category,
           position: st.pos,
           isDefault: st.isDefault,
         });
@@ -148,6 +149,13 @@ export class ProjectService {
       ...p,
       myRole: membershipMap.get(p.id) || (['owner', 'admin'].includes(orgMem.role) ? 'lead' : 'member'),
     }));
+  }
+
+  /** Archived projects stay readable (and can be unarchived via updateProject) but take no other writes. */
+  static assertWritable(ctx: { project: { archivedAt: Date | null } }) {
+    if (ctx.project.archivedAt) {
+      throw new ConflictError('This project is archived. Unarchive it to make changes.');
+    }
   }
 
   static async getProjectContext(userId: string, projectId: string) {
@@ -240,7 +248,7 @@ export class ProjectService {
   }
 
   static async getProjectMembers(userId: string, projectId: string) {
-    const ctx = await this.getProjectContext(userId, projectId);
+    await this.getProjectContext(userId, projectId); // throws unless the user can view the project
 
     const rows = await db
       .select({
@@ -265,6 +273,7 @@ export class ProjectService {
     role: ProjectRole
   ) {
     const ctx = await this.getProjectContext(currentUserId, projectId);
+    this.assertWritable(ctx);
     if (!permissions.canManageProject(ctx.orgMemCtx, ctx.projCtx, ctx.projMemCtx)) {
       throw new ForbiddenError('You do not have permission to manage members for this project');
     }
@@ -320,6 +329,7 @@ export class ProjectService {
 
   static async removeProjectMember(currentUserId: string, projectId: string, targetUserId: string) {
     const ctx = await this.getProjectContext(currentUserId, projectId);
+    this.assertWritable(ctx);
     if (!permissions.canManageProject(ctx.orgMemCtx, ctx.projCtx, ctx.projMemCtx)) {
       throw new ForbiddenError('You do not have permission to manage members for this project');
     }
