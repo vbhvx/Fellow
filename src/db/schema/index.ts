@@ -19,7 +19,9 @@ export const users = pgTable('users', {
   id: varchar('id', { length: 64 }).primaryKey(),
   email: varchar('email', { length: 255 }).notNull().unique(),
   name: varchar('name', { length: 255 }).notNull(),
-  passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+  // Null for users who only authenticate through Clerk.
+  passwordHash: varchar('password_hash', { length: 255 }),
+  clerkId: varchar('clerk_id', { length: 64 }).unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useClerk } from '@clerk/nextjs';
 import { Bell, Search, Building2, LogOut, Settings, BookOpen, Wifi, WifiOff } from 'lucide-react';
 import { ApiError } from '@/lib/api/client';
 import { authApi, notificationsApi, organizationsApi, searchApi } from '@/lib/api/endpoints';
@@ -20,6 +21,7 @@ const NO_RESULTS: SearchResults = { projects: [], tasks: [] };
 
 export function Navbar({ currentOrgId, realtimeStatus }: NavbarProps) {
   const router = useRouter();
+  const { signOut } = useClerk();
   const [user, setUser] = useState<User | null>(null);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -69,7 +71,7 @@ export function Navbar({ currentOrgId, realtimeStatus }: NavbarProps) {
     // The cookie is httpOnly; if the request fails the session stays, so only leave on success.
     try {
       await authApi.logout();
-      router.push('/login');
+      await signOut({ redirectUrl: '/login' });
     } catch {
       window.alert('Could not sign out. Check your connection and try again.');
     }

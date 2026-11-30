@@ -53,7 +53,7 @@ export class AuthService {
 
     // Always pay the bcrypt cost so response time doesn't reveal whether the email exists.
     const isValid = await verifyPassword(data.password, user?.passwordHash ?? (await getDummyHash()));
-    if (!user || !isValid) {
+    if (!user?.passwordHash || !isValid) {
       throw new UnauthorizedError('Invalid email or password');
     }
 
