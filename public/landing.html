@@ -150,6 +150,17 @@
   @media (max-width: 1023px) { #tests .frame { height: 340px; } }
   @media (max-width: 639px) { #tests .frame { height: 300px; } }
 </style>
+<style id="tone-60-30-10">
+/* 60-30-10: the ground (--bg) holds ~60%, ink, surface and the dark band ~30%, the accent ~10%:
+   one headline phrase, the buttons, links, one full accent band and the closing word. */
+.hl { color: var(--p-accent); }
+.footer--dark .hl, .ground-inverse .hl { color: color-mix(in oklab, var(--p-accent) 58%, #fff); background: none; }
+.link { color: var(--p-accent); }
+.ground-brand .link { color: var(--ink); }
+.footer--dark .close__word { color: color-mix(in oklab, var(--p-accent) 58%, #fff); }
+.ground-brand .btn--primary { box-shadow: none; }
+.footer--dark .link, .ground-inverse .link { color: var(--ink); }
+</style>
 </head>
 <body>
 <!-- type: software
@@ -182,7 +193,7 @@
   <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <h1 id="hero-h">Project boards for teams and their clients</h1>
+        <h1 id="hero-h">Project boards for teams and <span class="hl">their clients</span></h1>
         <p class="hero__lead">Each organization gets its own projects, private boards and five roles, from owner to guest. When someone moves a card, every open board shows it without a reload.</p>
         <div class="btn-row"><a class="btn btn--primary" href="/register">Create a workspace<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="https://github.com/vbhvx/Fellow">Read the source</a></div>
         <p class="hero__proof">Runs on Next.js 14 and PostgreSQL 16, with Docker for your own servers.</p>
@@ -444,7 +455,7 @@
     </div>
   </section>
 
-  <section class="section" id="faq" aria-labelledby="faq-h">
+  <section class="section ground-brand" id="faq" aria-labelledby="faq-h">
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-4">
